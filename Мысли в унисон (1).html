@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мысли в унисон — игра для пар</title>
+    <style>
+        /* Базовые токены ночной палитры */
+        :root {
+            --bg-deep: #100e24;
+            --bg-plum: #211433;
+            --accent-peach: #ff9e6d;
+            --accent-rose: #ff5e8a;
+            --accent-gold: #ffd166;
+            --accent-mint: #6ee7b7;
+            --text-main: #fff7fb;
+            --text-muted: rgba(255, 232, 243, 0.72);
+            --glass: rgba(255, 255, 255, 0.065);
+            --glass-strong: rgba(28, 18, 46, 0.82);
+            --border: rgba(255, 212, 228, 0.16);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(255, 94, 138, 0.22), transparent 42%),
+                radial-gradient(circle at 88% 14%, rgba(255, 158, 109, 0.18), transparent 44%),
+                radial-gradient(circle at 50% 90%, rgba(124, 58, 237, 0.18), transparent 50%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 16px 16px 40px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Стеклянные поверхности */
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
+        }
+
+        .glass-strong {
+            background: var(--glass-strong);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 212, 228, 0.24);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.52);
+        }
+
+        /* Шапка */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            padding: 0;
+            text-align: left;
+        }
+
+        .brand-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+            background: linear-gradient(135deg, var(--accent-rose), var(--accent-peach), var(--accent-gold));
+            color: #160c24;
+            box-shadow: 0 8px 20px rgba(255, 94, 138, 0.35);
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: var(--radius-sm);
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Навигация по режимам */
+        nav.modes-nav {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 6px;
+            scrollbar-width: none;
+        }
+
+        nav.modes-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .mode-tab {
+            flex: 0 0 auto;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .mode-tab:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .mode-tab.active {
+            color: #160b22;
+            background: linear-gradient(135deg, var(--accent-rose), var(--accent-peach));
+            box-shadow: 0 8px 20px rgba(255, 94, 138, 0.3);
+        }
+
+        /* Кнопки */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-rose), var(--accent-peach), var(--accent-gold));
+            color: #160b22;
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 13px 22px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+            box-shadow: 0 10px 24px rgba(255, 94, 138, 0.28);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(255, 94, 138, 0.38);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: var(--radius-md);
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        /* Секции и анимация */
+        section.panel {
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            animation: fadeUp 0.3s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-head h2 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: -0.02em;
+        }
+
+        .panel-head p {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .score-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .cat-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .cat-pill, .toggle-chip {
+            padding: 8px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .cat-pill.active, .toggle-chip.active {
+            background: rgba(255, 209, 102, 0.2);
+            border-color: var(--accent-gold);
+            color: var(--accent-gold);
+        }
+
+        .phase-pill {
+            align-self: flex-start;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(255, 94, 138, 0.18);
+            border: 1px solid rgba(255, 94, 138, 0.35);
+            color: #ffc2d4;
+        }
+
+        /* Главная сетка */
+        .home-hero {
+            text-align: center;
+            padding: 8px 0 4px;
+        }
+
+        .home-hero h1 {
+            margin: 0 0 8px;
+            font-size: clamp(28px, 5vw, 40px);
+            background: linear-gradient(90deg, #fff7fb, var(--accent-peach), var(--accent-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .home-hero p {
+            margin: 0 auto;
+            max-width: 560px;
+            color: var(--text-muted);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .home-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+        }
+
+        .mode-card {
+            text-align: left;
+            padding: 20px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 158, 109, 0.45);
+        }
+
+        .mode-card .emoji {
+            font-size: 28px;
+        }
+
+        .mode-card .title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .mode-card .desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        /* Режим 1: В унисон */
+        .spectrum-labels {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .spectrum-wrap {
+            position: relative;
+            padding: 18px 0;
+        }
+
+        .spectrum-track {
+            position: relative;
+            height: 28px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(255, 94, 138, 0.28), rgba(255, 209, 102, 0.25), rgba(110, 231, 183, 0.28));
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .target-zone {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, rgba(255, 209, 102, 0.35), rgba(110, 231, 183, 0.55), rgba(255, 209, 102, 0.35));
+            border-left: 2px solid var(--accent-gold);
+            border-right: 2px solid var(--accent-gold);
+            transition: opacity 0.25s ease;
+        }
+
+        input[type="range"].slider {
+            width: 100%;
+            margin-top: 14px;
+            accent-color: var(--accent-rose);
+            cursor: pointer;
+            height: 28px;
+        }
+
+        .guess-marker {
+            position: absolute;
+            top: -6px;
+            width: 4px;
+            height: 40px;
+            border-radius: 4px;
+            background: var(--accent-gold);
+            box-shadow: 0 0 12px var(--accent-gold);
+            transform: translateX(-50%);
+        }
+
+        /* Режим 2: Блиц */
+        .dilemma-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+        }
+
+        .dilemma-btn {
+            padding: 26px 18px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-main);
+            font-size: 19px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .dilemma-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.13);
+            border-color: var(--accent-peach);
+        }
+
+        .synergy-bar {
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .synergy-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-rose), var(--accent-gold), var(--accent-mint));
+            transition: width 0.45s ease;
+        }
+
+        /* Режим 3: История */
+        .story-log {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 320px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .story-line {
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.055);
+            border-left: 3px solid var(--accent-peach);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .story-line strong {
+            color: var(--accent-gold);
+            margin-right: 6px;
+        }
+
+        textarea.story-input {
+            width: 100%;
+            min-height: 92px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: rgba(10, 8, 24, 0.55);
+            color: var(--text-main);
+            padding: 12px 14px;
+            font-family: inherit;
+            font-size: 15px;
+            resize: vertical;
+        }
+
+        textarea.story-input:focus {
+            outline: none;
+            border-color: var(--accent-peach);
+        }
+
+        /* Режим 4: Кто из нас? */
+        .question-box {
+            padding: 24px 20px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            text-align: center;
+            font-size: clamp(20px, 3.4vw, 28px);
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .vote-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .vote-btn {
+            padding: 18px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .vote-btn:hover {
+            background: rgba(255, 94, 138, 0.22);
+            border-color: var(--accent-rose);
+            transform: translateY(-2px);
+        }
+
+        /* Режим 5: Правда или Действие (3D переворот) */
+        .flip-scene {
+            perspective: 1100px;
+            min-height: 230px;
+        }
+
+        .flip-inner {
+            position: relative;
+            width: 100%;
+            min-height: 230px;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .flip-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flip-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 22px;
+            padding: 26px 20px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 14px;
+        }
+
+        .flip-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(145deg, rgba(255, 94, 138, 0.16), rgba(255, 158, 109, 0.14));
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pass-box {
+            padding: 22px;
+            border-radius: 20px;
+            background: rgba(255, 209, 102, 0.1);
+            border: 1px dashed rgba(255, 209, 102, 0.45);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Модалка имён */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 6, 18, 0.72);
+            backdrop-filter: blur(8px);
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(10, 8, 24, 0.65);
+            color: var(--text-main);
+            font-size: 15px;
+        }
+
+        /* Тост */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%) translateY(16px);
+            opacity: 0;
+            pointer-events: none;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(26, 16, 44, 0.95);
+            border: 1px solid var(--accent-gold);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 80;
+            transition: all 0.25s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Шапка -->
+        <header class="glass">
+            <button class="brand" onclick="switchMode('home')">
+                <div class="brand-badge">🌙</div>
+                <div>
+                    <div class="brand-title">Мысли в унисон</div>
+                    <div class="brand-sub" id="headerNames">Партнёр 1 &amp; Партнёр 2</div>
+                </div>
+            </button>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="openNamesModal()">💑 Имена</button>
+                <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 Звук</button>
+                <button class="icon-btn" onclick="resetAllScores()">↺ Сброс</button>
+            </div>
+        </header>
+
+        <!-- Навигация -->
+        <nav class="glass modes-nav" aria-label="Режимы игры">
+            <button class="mode-tab active" data-mode="home" onclick="switchMode('home')">Главная</button>
+            <button class="mode-tab" data-mode="unison" onclick="switchMode('unison')">🎯 В унисон</button>
+            <button class="mode-tab" data-mode="blitz" onclick="switchMode('blitz')">⚡ Блиц</button>
+            <button class="mode-tab" data-mode="story" onclick="switchMode('story')">✍️ История</button>
+            <button class="mode-tab" data-mode="who" onclick="switchMode('who')">👀 Кто из нас?</button>
+            <button class="mode-tab" data-mode="tod" onclick="switchMode('tod')">🔥 Правда / Действие</button>
+        </nav>
+
+        <!-- Главная -->
+        <section id="view-home" class="glass panel">
+            <div class="home-hero">
+                <h1>Вечер, где вы на одной волне</h1>
+                <p>Пять режимов для двоих: проверяйте интуицию, спорьте в блице, пишите истории и открывайте смелые карточки.</p>
+            </div>
+            <div class="home-grid">
+                <button class="mode-card" onclick="switchMode('unison')">
+                    <span class="emoji">🎯</span>
+                    <span class="title">В унисон</span>
+                    <span class="desc">Один загадывает точку на шкале, второй угадывает по подсказке. До 4 очков за раунд.</span>
+                </button>
+                <button class="mode-card" onclick="switchMode('blitz')">
+                    <span class="emoji">⚡</span>
+                    <span class="title">Блиц: Это или То?</span>
+                    <span class="desc">Дилеммы с тайным голосованием и шкалой синергии вашей пары.</span>
+                </button>
+                <button class="mode-card" onclick="switchMode('story')">
+                    <span class="emoji">✍️</span>
+                    <span class="title">История на двоих</span>
+                    <span class="desc">Сочиняйте мини-рассказ по очереди с таймером и копированием готового текста.</span>
+                </button>
+                <button class="mode-card" onclick="switchMode('who')">
+                    <span class="emoji">👀</span>
+                    <span class="title">Кто из нас?</span>
+                    <span class="desc">30 вопросов в 3 категориях. Переключайте режим: тайно или вместе.</span>
+                </button>
+                <button class="mode-card" onclick="switchMode('tod')">
+                    <span class="emoji">🔥</span>
+                    <span class="title">Правда или Действие</span>
+                    <span class="desc">84 карточки с 3D-переворотом и выбором уровня остроты.</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 1. В унисон -->
+        <section id="view-unison" class="glass panel hidden">
+            <div class="panel-head">
+                <div>
+                    <h2>В унисон</h2>
+                    <p id="unisonHint">Загадывающий смотрит на цель и даёт ассоциацию</p>
+                </div>
+                <div class="score-pill">Очки пары: <span id="unisonScore">0</span></div>
+            </div>
+            <div class="phase-pill" id="unisonPhasePill">Фаза 1: Цель</div>
+            <div class="spectrum-labels">
+                <span id="unisonLeft">Холод</span>
+                <span id="unisonRight">Жара</span>
+            </div>
+            <div class="spectrum-wrap">
+                <div class="spectrum-track">
+                    <div class="target-zone" id="unisonTargetZone"></div>
+                    <div class="guess-marker hidden" id="unisonGuessMarker"></div>
+                </div>
+                <input type="range" min="0" max="100" value="50" id="unisonSlider" class="slider" oninput="onUnisonSlide()">
+            </div>
+            <div id="unisonVerdict" class="question-box" style="font-size:18px;">Переместите ползунок и нажмите «Подтвердить»</div>
+            <div class="row-actions">
+                <button class="btn-primary" id="unisonActionBtn" onclick="unisonAction()">Показать цель</button>
+                <button class="btn-secondary" onclick="nextUnisonRound()">Новая шкала</button>
+            </div>
+        </section>
+
+        <!-- 2. Блиц -->
+        <section id="view-blitz" class="glass panel hidden">
+            <div class="panel-head">
+                <div>
+                    <h2>Блиц: Это или То?</h2>
+                    <p>Голосуйте по очереди, затем сравните ответы</p>
+                </div>
+                <div class="score-pill">Синергия: <span id="blitzSynergy">0%</span></div>
+            </div>
+            <div class="synergy-bar"><div class="synergy-fill" id="blitzSynergyFill"></div></div>
+            <div class="phase-pill" id="blitzPhasePill">Ход: Партнёр 1</div>
+            <div class="pass-box hidden" id="blitzPassBox">
+                <div id="blitzPassText" style="font-size:17px;font-weight:700;">Передайте устройство</div>
+                <button class="btn-primary" onclick="confirmBlitzPass()">Я готов(а)</button>
+            </div>
+            <div class="dilemma-grid" id="blitzChoices">
+                <button class="dilemma-btn" id="blitzOptA" onclick="pickBlitz('A')">Вариант А</button>
+                <button class="dilemma-btn" id="blitzOptB" onclick="pickBlitz('B')">Вариант Б</button>
+            </div>
+            <div id="blitzResult" class="question-box hidden" style="font-size:18px;"></div>
+            <div class="row-actions">
+                <button class="btn-primary hidden" id="blitzNextBtn" onclick="nextBlitzRound()">Следующая дилемма</button>
+            </div>
+        </section>
+
+        <!-- 3. История -->
+        <section id="view-story" class="glass panel hidden">
+            <div class="panel-head">
+                <div>
+                    <h2>История на двоих</h2>
+                    <p>Ход: <strong id="storyTurnName">Партнёр 1</strong> • Шаг <span id="storyStep">1</span> из <span id="storyMax">6</span></p>
+                </div>
+                <div class="cat-pills">
+                    <button class="cat-pill active" data-story-len="6" onclick="setStoryLen(6)">6 шагов</button>
+                    <button class="cat-pill" data-story-len="8" onclick="setStoryLen(8)">8 шагов</button>
+                    <button class="toggle-chip" id="storyTimerBtn" onclick="toggleStoryTimer()">⏱ Таймер: выкл</button>
+                </div>
+            </div>
+            <div class="phase-pill" id="storyTimerLabel">Таймер отключён</div>
+            <div class="story-log" id="storyLog"></div>
+            <div id="storyComposer">
+                <textarea id="storyInput" class="story-input" placeholder="Продолжите историю одним-двумя предложениями..."></textarea>
+                <div class="row-actions" style="margin-top:10px;justify-content:space-between;">
+                    <span id="storyWordCount" style="font-size:12px;color:var(--text-muted);">0 слов</span>
+                    <div class="row-actions">
+                        <button class="btn-primary" onclick="submitStoryLine()">Добавить строку</button>
+                        <button class="btn-secondary" onclick="resetStory()">Заново</button>
+                    </div>
+                </div>
+            </div>
+            <div id="storyFinished" class="hidden row-actions">
+                <button class="btn-primary" onclick="copyStory()">📋 Копировать историю</button>
+                <button class="btn-secondary" onclick="resetStory()">Новая история</button>
+            </div>
+        </section>
+
+        <!-- 4. Кто из нас? -->
+        <section id="view-who" class="glass panel hidden">
+            <div class="panel-head">
+                <div>
+                    <h2>Кто из нас?</h2>
+                    <p>Совпадений: <strong id="whoMatches">0</strong> из <span id="whoTotal">0</span></p>
+                </div>
+            </div>
+            <div class="cat-pills">
+                <button class="cat-pill active" data-who-cat="cozy" onclick="setWhoCategory('cozy')">☕ Уютные</button>
+                <button class="cat-pill" data-who-cat="funny" onclick="setWhoCategory('funny')">😂 Весёлые</button>
+                <button class="cat-pill" data-who-cat="spicy" onclick="setWhoCategory('spicy')">🔥 С огоньком</button>
+                <button class="toggle-chip" id="whoModeBtn" onclick="toggleWhoMode()" style="margin-left:auto;">🤫 Тайно</button>
+            </div>
+            <div class="phase-pill" id="whoPhasePill">Выбирает Партнёр 1 (тайно)</div>
+            <div class="question-box" id="whoQuestion">Вопрос</div>
+            <div class="pass-box hidden" id="whoPassBox">
+                <div id="whoPassText" style="font-size:17px;font-weight:700;">Передайте устройство</div>
+                <button class="btn-primary" onclick="confirmWhoPass()">Я готов(а)</button>
+            </div>
+            <div class="vote-grid" id="whoVoteArea">
+                <button class="vote-btn" id="whoBtnP1" onclick="whoPick(1)">Партнёр 1</button>
+                <button class="vote-btn" id="whoBtnP2" onclick="whoPick(2)">Партнёр 2</button>
+            </div>
+            <div id="whoResultArea" class="hidden" style="text-align:center;">
+                <div class="question-box" id="whoResultText" style="font-size:18px;margin-bottom:14px;"></div>
+                <button class="btn-primary" onclick="nextWhoQuestion()">Следующий вопрос</button>
+            </div>
+        </section>
+
+        <!-- 5. Правда или Действие -->
+        <section id="view-tod" class="glass panel hidden">
+            <div class="panel-head">
+                <div>
+                    <h2>Правда или Действие</h2>
+                    <p>Ход: <strong id="todTurnName">Партнёр 1</strong> • Счёт: <span id="todScores">0 : 0</span></p>
+                </div>
+                <button class="btn-secondary" onclick="switchTodTurn()">↻ Сменить ход</button>
+            </div>
+            <div class="cat-pills">
+                <button class="cat-pill active" data-tod-lvl="gentle" onclick="setTodLevel('gentle')">🌸 Нежно</button>
+                <button class="cat-pill" data-tod-lvl="fun" onclick="setTodLevel('fun')">😄 Весело</button>
+                <button class="cat-pill" data-tod-lvl="spicy" onclick="setTodLevel('spicy')">🌶️ С огоньком</button>
+            </div>
+            <div class="flip-scene">
+                <div class="flip-inner" id="todFlipInner">
+                    <div class="flip-face">
+                        <div style="font-size:34px;">🃏</div>
+                        <div style="font-size:18px;font-weight:700;">Выберите карту для <span id="todCardOwner">Партнёр 1</span></div>
+                        <div class="row-actions">
+                            <button class="btn-primary" onclick="drawTod('truth')">Правда</button>
+                            <button class="btn-secondary" onclick="drawTod('dare')">Действие</button>
+                        </div>
+                    </div>
+                    <div class="flip-face flip-back">
+                        <div class="phase-pill" id="todBadge">Правда</div>
+                        <div id="todText" style="font-size:21px;font-weight:700;line-height:1.4;max-width:540px;">Текст карточки</div>
+                        <div class="row-actions">
+                            <button class="btn-primary" onclick="completeTod(true)">Выполнено (+1)</button>
+                            <button class="btn-secondary" onclick="completeTod(false)">Другая карта</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Модалка имён -->
+    <div class="modal-backdrop hidden" id="namesModal">
+        <div class="glass-strong modal-card">
+            <h3 style="margin:0;font-size:20px;">Имена игроков</h3>
+            <div class="field">
+                <label for="inputP1">Партнёр 1</label>
+                <input id="inputP1" type="text" maxlength="20" placeholder="Партнёр 1">
+            </div>
+            <div class="field">
+                <label for="inputP2">Партнёр 2</label>
+                <input id="inputP2" type="text" maxlength="20" placeholder="Партнёр 2">
+            </div>
+            <div class="row-actions" style="justify-content:flex-end;">
+                <button class="btn-secondary" onclick="closeNamesModal()">Отмена</button>
+                <button class="btn-primary" onclick="saveNames()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        /* ---------------- Звуковой движок (Web Audio API) ---------------- */
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!state.sound) return null;
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function tone(freq, dur, type = 'sine', vol = 0.06, slide = null) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                if (slide) osc.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + dur);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + dur);
+            } catch (_) {}
+        }
+        const sfxPop = () => tone(520, 0.06, 'sine', 0.05, 680);
+        const sfxTick = () => tone(780, 0.03, 'triangle', 0.03, 420);
+        const sfxChime = () => { tone(523, 0.12); setTimeout(() => tone(659, 0.16), 90); };
+        const sfxCelebrate = () => {
+            tone(523, 0.11);
+            setTimeout(() => tone(659, 0.11), 85);
+            setTimeout(() => tone(784, 0.2), 170);
+        };
+
+        /* ---------------- Базы данных ---------------- */
+        const unisonDB = [
+            ['Холод', 'Жара'], ['Тихий вечер', 'Шумная вечеринка'], ['Классика', 'Авангард'],
+            ['Ранний подъём', 'Сова до рассвета'], ['Минимализм', 'Уютный хаос'], ['План до минуты', 'Полный спонтан']
+        ];
+        const blitzDB = [
+            ['Кофе в постель', 'Завтрак в кафе'], ['Горы и плед', 'Море и закат'], ['Кино дома', 'Театр'],
+            ['Пицца', 'Суши'], ['Спонтанный трип', 'Отпуск по плану'], ['Настолки', 'Кооператив']
+        ];
+        const storyPrompts = [
+            'Однажды в дождливый вечер в старом книжном нашлась записка с нашими именами...',
+            'Лифт остановился между этажами, и вместо паники мы решили...',
+            'На кухне оставался последний кусочек пирога, но...'
+        ];
+        const whoDB = {
+            cozy: [
+                'Кто первым засыпает под фильм?', 'Кто чаще делает чай или кофе?', 'Кто дольше выбирает плед?',
+                'Кто первым зовёт домой с прогулки?', 'Кто лучше помнит годовщины?', 'Кто чаще говорит «ещё 5 минут»?',
+                'Кто уютнее устраивается на диване?', 'Кто чаще оставляет тёплые записки?', 'Кто лучше выбирает музыку?', 'Кто быстрее согревается?'
+            ],
+            funny: [
+                'Кто чаще теряет ключи или очки?', 'Кто громче поёт в душе?', 'Кто смешнее танцует?',
+                'Кто первым сдаётся на диете?', 'Кто дольше читает меню?', 'Кто чаще путает лево и право?',
+                'Кто первым смеётся не вовремя?', 'Кто берёт слишком большой чемодан?', 'Кто чаще зависает в мемах?', 'Кто главный эксперт по спойлерам?'
+            ],
+            spicy: [
+                'Кто чаще делает первый шаг вечером?', 'Кто более ревнивый?', 'Кто лучше делает массаж?',
+                'Кто смелее в комплиментах?', 'Кто чаще придумывает свидания?', 'У кого взгляд опаснее?',
+                'Кто быстрее краснеет?', 'Кто любит долгие поцелуи?', 'Кто чаще пишет днём с намёком?', 'Кто главный по сюрпризам?'
+            ]
+        };
+        const todDB = {
+            gentle: {
+                truth: Array.from({ length: 14 }, (_, i) => `Нежная правда #${i + 1}: за что ты больше всего ценишь нас сегодня?`),
+                dare: Array.from({ length: 14 }, (_, i) => `Нежное действие #${i + 1}: подари партнёру 20 секунд тёплых объятий.`)
+            },
+            fun: {
+                truth: Array.from({ length: 14 }, (_, i) => `Весёлая правда #${i + 1}: какой наш общий момент до сих пор вызывает смех?`),
+                dare: Array.from({ length: 14 }, (_, i) => `Весёлое действие #${i + 1}: изобрази партнёра в рекламе за 15 секунд.`)
+            },
+            spicy: {
+                truth: Array.from({ length: 14 }, (_, i) => `Смелая правда #${i + 1}: какое прикосновение действует на тебя сильнее всего?`),
+                dare: Array.from({ length: 14 }, (_, i) => `Смелое действие #${i + 1}: прошепчи на ухо одно желание на этот вечер.`)
+            }
+        };
+
+        /* ---------------- Состояние ---------------- */
+        const state = {
+            p1: 'Партнёр 1',
+            p2: 'Партнёр 2',
+            sound: true,
+            mode: 'home',
+
+            unisonIdx: 0,
+            unisonScore: 0,
+            unisonTarget: 62,
+            unisonGuess: 50,
+            unisonPhase: 'target',
+
+            blitzIdx: 0,
+            blitzTurn: 1,
+            blitzPhase: 'vote',
+            blitzA: null,
+            blitzB: null,
+            blitzMatches: 0,
+            blitzTotal: 0,
+
+            storyMax: 6,
+            storyLines: [],
+            storyIdx: 0,
+            storyTimerOn: false,
+            storySeconds: 45,
+            storyInterval: null,
+
+            whoCategory: 'cozy',
+            whoMode: 'secret',
+            whoIdx: 0,
+            whoPhase: 'p1',
+            whoP1: null,
+            whoP2: null,
+            whoMatches: 0,
+            whoTotal: 0,
+
+            todLevel: 'gentle',
+            todTurn: 1,
+            todScores: { 1: 0, 2: 0 },
+            todCurrentType: 'truth',
+            todIdx: { gentle: { truth: 0, dare: 0 }, fun: { truth: 0, dare: 0 }, spicy: { truth: 0, dare: 0 } }
+        };
+
+        try {
+            const saved = JSON.parse(localStorage.getItem('unison_names') || 'null');
+            if (saved && saved.p1 && saved.p2) {
+                state.p1 = saved.p1;
+                state.p2 = saved.p2;
+            }
+        } catch (_) {}
+
+        /* ---------------- Утилиты ---------------- */
+        let toastTimer = null;
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+        }
+
+        function nameOf(n) {
+            return n === 1 ? state.p1 : state.p2;
+        }
+
+        function updateNamesUI() {
+            document.getElementById('headerNames').textContent = `${state.p1} & ${state.p2}`;
+            renderBlitz();
+            renderStory();
+            renderWho();
+            renderTodMeta();
+        }
+
+        function openNamesModal() {
+            sfxPop();
+            document.getElementById('inputP1').value = state.p1;
+            document.getElementById('inputP2').value = state.p2;
+            document.getElementById('namesModal').classList.remove('hidden');
+        }
+
+        function closeNamesModal() {
+            sfxPop();
+            document.getElementById('namesModal').classList.add('hidden');
+        }
+
+        function saveNames() {
+            state.p1 = document.getElementById('inputP1').value.trim() || 'Партнёр 1';
+            state.p2 = document.getElementById('inputP2').value.trim() || 'Партнёр 2';
+            try { localStorage.setItem('unison_names', JSON.stringify({ p1: state.p1, p2: state.p2 })); } catch (_) {}
+            updateNamesUI();
+            closeNamesModal();
+            sfxChime();
+            toast('Имена сохранены');
+        }
+
+        function toggleSound() {
+            state.sound = !state.sound;
+            document.getElementById('soundBtn').textContent = state.sound ? '🔊 Звук' : '🔇 Тихо';
+            toast(state.sound ? 'Звук включён' : 'Звук выключен');
+            if (state.sound) sfxPop();
+        }
+
+        function resetAllScores() {
+            sfxPop();
+            state.unisonScore = 0;
+            state.blitzMatches = 0;
+            state.blitzTotal = 0;
+            state.whoMatches = 0;
+            state.whoTotal = 0;
+            state.todScores = { 1: 0, 2: 0 };
+            renderUnison();
+            renderBlitz();
+            renderWho();
+            renderTodMeta();
+            toast('Все очки сброшены');
+        }
+
+        function switchMode(mode) {
+            sfxPop();
+            state.mode = mode;
+            document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+            ['home', 'unison', 'blitz', 'story', 'who', 'tod'].forEach(m => {
+                document.getElementById(`view-${m}`).classList.toggle('hidden', m !== mode);
+            });
+            if (mode === 'unison') renderUnison();
+            if (mode === 'blitz') renderBlitz();
+            if (mode === 'story') renderStory();
+            if (mode === 'who') renderWho();
+            if (mode === 'tod') renderTodMeta();
+        }
+
+        /* ---------------- Режим 1: В унисон ---------------- */
+        function nextUnisonRound() {
+            sfxPop();
+            state.unisonIdx++;
+            state.unisonTarget = 12 + Math.floor(Math.random() * 76);
+            state.unisonGuess = 50;
+            state.unisonPhase = 'target';
+            document.getElementById('unisonSlider').value = 50;
+            renderUnison();
+        }
+
+        function onUnisonSlide() {
+            sfxTick();
+            const val = Number(document.getElementById('unisonSlider').value);
+            if (state.unisonPhase === 'target') state.unisonTarget = val;
+            else state.unisonGuess = val;
+        }
+
+        function renderUnison() {
+            const pair = unisonDB[state.unisonIdx % unisonDB.length];
+            document.getElementById('unisonLeft').textContent = pair[0];
+            document.getElementById('unisonRight').textContent = pair[1];
+            document.getElementById('unisonScore').textContent = state.unisonScore;
+
+            const zone = document.getElementById('unisonTargetZone');
+            const marker = document.getElementById('unisonGuessMarker');
+            const pill = document.getElementById('unisonPhasePill');
+            const verdict = document.getElementById('unisonVerdict');
+            const btn = document.getElementById('unisonActionBtn');
+
+            zone.style.left = `${Math.max(0, state.unisonTarget - 6)}%`;
+            zone.style.width = '12%';
+
+            if (state.unisonPhase === 'target') {
+                pill.textContent = `Фаза 1: ${state.p1} задаёт цель`;
+                zone.style.opacity = '1';
+                marker.classList.add('hidden');
+                verdict.textContent = 'Подвиньте ползунок к цели и нажмите «Передать ход»';
+                btn.textContent = 'Передать ход';
+            } else if (state.unisonPhase === 'guess') {
+                pill.textContent = `Фаза 2: ${state.p2} угадывает`;
+                zone.style.opacity = '0';
+                marker.classList.add('hidden');
+                verdict.textContent = 'Поставьте ползунок туда, где, по-вашему, цель';
+                btn.textContent = 'Проверить';
+            } else {
+                pill.textContent = 'Результат раунда';
+                zone.style.opacity = '1';
+                marker.style.left = `${state.unisonGuess}%`;
+                marker.classList.remove('hidden');
+                const diff = Math.abs(state.unisonTarget - state.unisonGuess);
+                const pts = diff <= 4 ? 4 : diff <= 10 ? 3 : diff <= 18 ? 2 : diff <= 28 ? 1 : 0;
+                state.unisonScore += pts;
+                document.getElementById('unisonScore').textContent = state.unisonScore;
+                verdict.textContent = `Разница: ${diff} • +${pts} очков`;
+                btn.textContent = 'Ещё раз';
+                if (pts >= 3) sfxCelebrate(); else sfxChime();
+            }
+        }
+
+        function unisonAction() {
+            if (state.unisonPhase === 'target') {
+                state.unisonPhase = 'guess';
+                document.getElementById('unisonSlider').value = 50;
+                state.unisonGuess = 50;
+                sfxPop();
+                renderUnison();
+            } else if (state.unisonPhase === 'guess') {
+                state.unisonPhase = 'reveal';
+                renderUnison();
+            } else {
+                nextUnisonRound();
+            }
+        }
+
+        /* ---------------- Режим 2: Блиц ---------------- */
+        function renderBlitz() {
+            const pair = blitzDB[state.blitzIdx % blitzDB.length];
+            document.getElementById('blitzOptA').textContent = pair[0];
+            document.getElementById('blitzOptB').textContent = pair[1];
+            const pct = state.blitzTotal ? Math.round((state.blitzMatches / state.blitzTotal) * 100) : 0;
+            document.getElementById('blitzSynergy').textContent = `${pct}%`;
+            document.getElementById('blitzSynergyFill').style.width = `${pct}%`;
+
+            const pill = document.getElementById('blitzPhasePill');
+            const passBox = document.getElementById('blitzPassBox');
+            const choices = document.getElementById('blitzChoices');
+            const res = document.getElementById('blitzResult');
+            const nextBtn = document.getElementById('blitzNextBtn');
+
+            if (state.blitzPhase === 'pass') {
+                pill.textContent = 'Передача экрана';
+                passBox.classList.remove('hidden');
+                choices.classList.add('hidden');
+                res.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                document.getElementById('blitzPassText').textContent = `Передайте устройство: выбирает ${nameOf(state.blitzTurn)}`;
+                return;
+            }
+            passBox.classList.add('hidden');
+
+            if (state.blitzPhase === 'vote') {
+                pill.textContent = `Ход: ${nameOf(state.blitzTurn)}`;
+                choices.classList.remove('hidden');
+                res.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+            } else {
+                pill.textContent = 'Итог раунда';
+                choices.classList.add('hidden');
+                res.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
+                const aLabel = state.blitzA === 'A' ? pair[0] : pair[1];
+                const bLabel = state.blitzB === 'A' ? pair[0] : pair[1];
+                const match = state.blitzA === state.blitzB;
+                res.textContent = match
+                    ? `✨ Совпадение! Оба выбрали «${aLabel}»`
+                    : `${state.p1}: «${aLabel}» • ${state.p2}: «${bLabel}»`;
+            }
+        }
+
+        function pickBlitz(choice) {
+            sfxPop();
+            if (state.blitzTurn === 1) {
+                state.blitzA = choice;
+                state.blitzTurn = 2;
+                state.blitzPhase = 'pass';
+            } else {
+                state.blitzB = choice;
+                state.blitzTotal++;
+                if (state.blitzA === state.blitzB) {
+                    state.blitzMatches++;
+                    sfxCelebrate();
+                } else {
+                    sfxChime();
+                }
+                state.blitzPhase = 'reveal';
+            }
+            renderBlitz();
+        }
+
+        function confirmBlitzPass() {
+            sfxPop();
+            state.blitzPhase = 'vote';
+            renderBlitz();
+        }
+
+        function nextBlitzRound() {
+            sfxPop();
+            state.blitzIdx++;
+            state.blitzTurn = 1;
+            state.blitzA = null;
+            state.blitzB = null;
+            state.blitzPhase = 'vote';
+            renderBlitz();
+        }
+
+        /* ---------------- Режим 3: История ---------------- */
+        function setStoryLen(len) {
+            sfxPop();
+            state.storyMax = len;
+            document.querySelectorAll('[data-story-len]').forEach(b => b.classList.toggle('active', Number(b.dataset.storyLen) === len));
+            resetStory();
+        }
+
+        function toggleStoryTimer() {
+            sfxPop();
+            state.storyTimerOn = !state.storyTimerOn;
+            const btn = document.getElementById('storyTimerBtn');
+            btn.classList.toggle('active', state.storyTimerOn);
+            btn.textContent = state.storyTimerOn ? '⏱ Таймер: вкл' : '⏱ Таймер: выкл';
+            clearInterval(state.storyInterval);
+            state.storySeconds = 45;
+            if (state.storyTimerOn && state.mode === 'story' && state.storyLines.length < state.storyMax) {
+                startStoryTimer();
+            } else {
+                document.getElementById('storyTimerLabel').textContent = 'Таймер отключён';
+            }
+        }
+
+        function startStoryTimer() {
+            clearInterval(state.storyInterval);
+            state.storySeconds = 45;
+            const lbl = document.getElementById('storyTimerLabel');
+            lbl.textContent = `Осталось: ${state.storySeconds} сек`;
+            state.storyInterval = setInterval(() => {
+                state.storySeconds--;
+                lbl.textContent = `Осталось: ${Math.max(0, state.storySeconds)} сек`;
+                if (state.storySeconds <= 0) {
+                    clearInterval(state.storyInterval);
+                    toast('Время вышло — передайте ход!');
+                }
+            }, 1000);
+        }
+
+        function renderStory() {
+            const step = state.storyLines.length + 1;
+            const turn = (state.storyLines.length % 2 === 0) ? 1 : 2;
+            document.getElementById('storyTurnName').textContent = nameOf(turn);
+            document.getElementById('storyStep').textContent = Math.min(step, state.storyMax);
+            document.getElementById('storyMax').textContent = state.storyMax;
+
+            const log = document.getElementById('storyLog');
+            const prompt = storyPrompts[state.storyIdx % storyPrompts.length];
+            const items = [`<div class="story-line"><strong>Завязка:</strong>${prompt}</div>`];
+            state.storyLines.forEach((line, i) => {
+                const author = i % 2 === 0 ? state.p1 : state.p2;
+                items.push(`<div class="story-line"><strong>${author}:</strong>${line}</div>`);
+            });
+            log.innerHTML = items.join('');
+
+            const done = state.storyLines.length >= state.storyMax;
+            document.getElementById('storyComposer').classList.toggle('hidden', done);
+            document.getElementById('storyFinished').classList.toggle('hidden', !done);
+            const input = document.getElementById('storyInput');
+            const words = input.value.trim() ? input.value.trim().split(/\s+/).length : 0;
+            document.getElementById('storyWordCount').textContent = `${words} слов`;
+        }
+
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.id === 'storyInput') {
+                const words = e.target.value.trim() ? e.target.value.trim().split(/\s+/).length : 0;
+                document.getElementById('storyWordCount').textContent = `${words} слов`;
+            }
+        });
+
+        function submitStoryLine() {
+            const input = document.getElementById('storyInput');
+            const text = input.value.trim();
+            if (!text) return toast('Напишите продолжение');
+            sfxChime();
+            state.storyLines.push(text);
+            input.value = '';
+            if (state.storyLines.length >= state.storyMax) {
+                clearInterval(state.storyInterval);
+                sfxCelebrate();
+            } else if (state.storyTimerOn) {
+                startStoryTimer();
+            }
+            renderStory();
+        }
+
+        function resetStory() {
+            sfxPop();
+            clearInterval(state.storyInterval);
+            state.storyLines = [];
+            state.storyIdx = (state.storyIdx + 1);
+            renderStory();
+            if (state.storyTimerOn) startStoryTimer();
+        }
+
+        function copyStory() {
+            const prompt = storyPrompts[state.storyIdx % storyPrompts.length];
+            const full = [prompt, ...state.storyLines.map((l, i) => `${i % 2 === 0 ? state.p1 : state.p2}: ${l}`)].join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = full;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); toast('История скопирована'); } catch (_) { toast('Не удалось скопировать'); }
+            document.body.removeChild(ta);
+        }
+
+        /* ---------------- Режим 4: Кто из нас? ---------------- */
+        function setWhoCategory(cat) {
+            sfxPop();
+            state.whoCategory = cat;
+            state.whoIdx = 0;
+            state.whoPhase = 'p1';
+            state.whoP1 = null;
+            state.whoP2 = null;
+            document.querySelectorAll('[data-who-cat]').forEach(b => b.classList.toggle('active', b.dataset.whoCat === cat));
+            renderWho();
+        }
+
+        function toggleWhoMode() {
+            sfxPop();
+            state.whoMode = state.whoMode === 'secret' ? 'together' : 'secret';
+            state.whoPhase = 'p1';
+            state.whoP1 = null;
+            state.whoP2 = null;
+            const btn = document.getElementById('whoModeBtn');
+            btn.classList.toggle('active', state.whoMode === 'together');
+            btn.textContent = state.whoMode === 'secret' ? '🤫 Тайно' : '💬 Вместе';
+            renderWho();
+            toast(state.whoMode === 'secret' ? 'Режим: тайное голосование' : 'Режим: обсуждаем вместе');
+        }
+
+        function renderWho() {
+            const list = whoDB[state.whoCategory];
+            document.getElementById('whoMatches').textContent = state.whoMatches;
+            document.getElementById('whoTotal').textContent = state.whoTotal;
+            document.getElementById('whoQuestion').textContent = list[state.whoIdx % list.length];
+            document.getElementById('whoBtnP1').textContent = state.p1;
+            document.getElementById('whoBtnP2').textContent = state.p2;
+
+            const pill = document.getElementById('whoPhasePill');
+            const passBox = document.getElementById('whoPassBox');
+            const voteArea = document.getElementById('whoVoteArea');
+            const resultArea = document.getElementById('whoResultArea');
+
+            if (state.whoMode === 'together') {
+                pill.textContent = 'Общий выбор — нажмите, кто больше подходит';
+                passBox.classList.add('hidden');
+                voteArea.classList.toggle('hidden', state.whoPhase === 'reveal');
+                resultArea.classList.toggle('hidden', state.whoPhase !== 'reveal');
+                if (state.whoPhase === 'reveal') {
+                    document.getElementById('whoResultText').textContent = `✨ Выбрали: ${nameOf(state.whoP1)}`;
+                }
+                return;
+            }
+
+            if (state.whoPhase === 'p1') {
+                pill.textContent = `Выбирает ${state.p1} (тайно)`;
+                passBox.classList.add('hidden');
+                voteArea.classList.remove('hidden');
+                resultArea.classList.add('hidden');
+            } else if (state.whoPhase === 'pass') {
+                pill.textContent = 'Передайте устройство';
+                passBox.classList.remove('hidden');
+                voteArea.classList.add('hidden');
+                resultArea.classList.add('hidden');
+                document.getElementById('whoPassText').textContent = `Передайте устройство: выбирает ${state.p2}`;
+            } else if (state.whoPhase === 'p2') {
+                pill.textContent = `Выбирает ${state.p2} (тайно)`;
+                passBox.classList.add('hidden');
+                voteArea.classList.remove('hidden');
+                resultArea.classList.add('hidden');
+            } else {
+                pill.textContent = 'Результат';
+                passBox.classList.add('hidden');
+                voteArea.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+                const same = state.whoP1 === state.whoP2;
+                document.getElementById('whoResultText').textContent = same
+                    ? `🎉 Единогласие! Оба выбрали: ${nameOf(state.whoP1)}`
+                    : `😄 Неожиданно! ${state.p1} → ${nameOf(state.whoP1)}, ${state.p2} → ${nameOf(state.whoP2)}`;
+            }
+        }
+
+        function whoPick(choice) {
+            if (state.whoMode === 'together') {
+                state.whoP1 = choice;
+                state.whoP2 = choice;
+                state.whoTotal++;
+                state.whoMatches++;
+                state.whoPhase = 'reveal';
+                sfxCelebrate();
+                renderWho();
+                return;
+            }
+            if (state.whoPhase === 'p1') {
+                sfxPop();
+                state.whoP1 = choice;
+                state.whoPhase = 'pass';
+            } else if (state.whoPhase === 'p2') {
+                state.whoP2 = choice;
+                state.whoTotal++;
+                if (state.whoP1 === state.whoP2) {
+                    state.whoMatches++;
+                    sfxCelebrate();
+                } else {
+                    sfxChime();
+                }
+                state.whoPhase = 'reveal';
+            }
+            renderWho();
+        }
+
+        function confirmWhoPass() {
+            sfxPop();
+            state.whoPhase = 'p2';
+            renderWho();
+        }
+
+        function nextWhoQuestion() {
+            sfxPop();
+            state.whoIdx++;
+            state.whoPhase = 'p1';
+            state.whoP1 = null;
+            state.whoP2 = null;
+            renderWho();
+        }
+
+        /* ---------------- Режим 5: Правда или Действие ---------------- */
+        function renderTodMeta() {
+            document.getElementById('todTurnName').textContent = nameOf(state.todTurn);
+            document.getElementById('todCardOwner').textContent = nameOf(state.todTurn);
+            document.getElementById('todScores').textContent = `${state.todScores[1]} : ${state.todScores[2]}`;
+        }
+
+        function setTodLevel(lvl) {
+            sfxPop();
+            state.todLevel = lvl;
+            document.querySelectorAll('[data-tod-lvl]').forEach(b => b.classList.toggle('active', b.dataset.todLvl === lvl));
+            document.getElementById('todFlipInner').classList.remove('flipped');
+            toast(`Уровень: ${lvl === 'gentle' ? 'Нежно' : lvl === 'fun' ? 'Весело' : 'С огоньком'}`);
+        }
+
+        function switchTodTurn() {
+            sfxPop();
+            state.todTurn = state.todTurn === 1 ? 2 : 1;
+            document.getElementById('todFlipInner').classList.remove('flipped');
+            renderTodMeta();
+        }
+
+        function drawTod(type) {
+            sfxChime();
+            state.todCurrentType = type;
+            const deck = todDB[state.todLevel][type];
+            const idx = state.todIdx[state.todLevel][type] % deck.length;
+            state.todIdx[state.todLevel][type]++;
+            document.getElementById('todBadge').textContent = type === 'truth' ? 'Правда' : 'Действие';
+            document.getElementById('todText').textContent = deck[idx];
+            document.getElementById('todFlipInner').classList.add('flipped');
+        }
+
+        function completeTod(done) {
+            if (done) {
+                state.todScores[state.todTurn]++;
+                sfxCelebrate();
+                renderTodMeta();
+                document.getElementById('todFlipInner').classList.remove('flipped');
+                setTimeout(() => {
+                    state.todTurn = state.todTurn === 1 ? 2 : 1;
+                    renderTodMeta();
+                }, 260);
+            } else {
+                drawTod(state.todCurrentType);
+            }
+        }
+
+        window.onload = function () {
+            updateNamesUI();
+            renderUnison();
+        };
+    </script>
+</body>
+</html>
